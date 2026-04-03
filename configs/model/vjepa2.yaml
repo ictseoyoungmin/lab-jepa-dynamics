@@ -1,0 +1,23 @@
+name: vjepa2
+family: jepa
+modality: video
+checkpoint: null
+hf_repo_id: facebook/vjepa2-vitl-fpc64-256
+device: cuda
+precision: fp32
+image_size: 256
+patch_size: 16
+in_chans: 3
+embed_dim: 1024
+depth: 24
+num_heads: 16
+predictor_hidden_dim: 384
+predictor_depth: 12
+num_frames: 16
+tubelet_size: 2
+temporal_mask_frames: 2
+hooks:
+  layers: all
+  attention: false
+  teacher_outputs: false
+  temporal_tokens: true

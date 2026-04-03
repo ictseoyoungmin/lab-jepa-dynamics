@@ -1,0 +1,11 @@
+suite: training
+dump_tensors: false
+metrics:
+  - ema_drift
+  - teacher_student_agreement
+  - target_context_gap
+  - gradient_norm
+  - collapse_early_warning
+viz:
+  - training_dashboard
+

@@ -1,0 +1,145 @@
+# JEPA-Dynamics
+
+JEPA-Dynamics is a unified analysis toolkit for representation, prediction, and temporal
+dynamics in self-supervised visual models.
+
+Supports DINO, I-JEPA, and V-JEPA through a common instrumentation API.
+
+## What "Dynamics" Means
+
+JEPA-Dynamics treats dynamics as three complementary analysis layers:
+
+1. Representation dynamics
+   Tracks how features move across layers, tokens, and frames.
+   Initial metrics:
+   `token norm`, `feature norm drift`, `singular value spectrum`, `effective rank`,
+   `anisotropy`, `collapse score`, `cosine similarity trajectory`, `CKA`, `SVCCA`,
+   `PWCCA`, `patch affinity`, `temporal velocity`, `temporal acceleration`.
+
+2. Predictive dynamics
+   Measures how stably the model predicts unobserved content.
+   Initial metrics:
+   `predictor residual`, `mask size vs error`, `context ratio vs uncertainty`,
+   `spatial uncertainty`, `temporal horizon vs fidelity`, `short/mid-term consistency`.
+
+3. Optimization and teacher dynamics
+   Tracks how teacher, student, and target encoders drift and converge during training.
+   Initial metrics:
+   `EMA drift`, `teacher entropy`, `teacher-student agreement`, `target-context gap`,
+   `gradient norm`, `update norm`, `collapse early warning`.
+
+This split keeps DINO and JEPA-family models on one dashboard without forcing a false
+equivalence between self-distillation and latent prediction.
+
+## Scope
+
+Phase 1 support:
+
+- Image: `DINO (legacy)`, `I-JEPA`
+- Video: `V-JEPA`
+
+Phase 2 support:
+
+- `DINOv2`
+- `V-JEPA 2 / 2.1`
+
+The first phase is enough to compare teacher-driven invariance against latent prediction.
+The second phase extends the same framework toward dense predictive dynamics.
+
+## Design Principles
+
+1. Analysis overlay, not a training framework
+   Keep official model implementations as intact as possible.
+   JEPA-Dynamics plugs in with three components:
+   `checkpoint loader`, `forward hook registry`, `event logger`.
+
+2. The common API is defined around observation units, not model classes
+   Core adapter methods:
+   `encode_context`, `encode_target`, `predict_target`, `get_layer_tokens`,
+   `get_attention`, `get_teacher_outputs`, `get_temporal_tokens`.
+
+3. Every run leaves behind tensors, metadata, and a report
+   Recommended outputs:
+   `.pt` or `.npy` tensors, `.json` metadata, `.parquet` metrics, `.html` reports.
+
+## Attention and Attribution Overlay
+
+The visualization layer should avoid the term `gaze`. The toolkit uses three overlay modes:
+
+- Attention mode
+  Best fit for DINO-style ViTs: raw self-attention, CLS-to-patch attention, rollout.
+- Predictive evidence mode
+  Best fit for I-JEPA and V-JEPA: context ablation or occlusion sensitivity maps.
+- Residual and uncertainty mode
+  Best fit for JEPA-family analysis: prediction residual heatmaps and uncertainty maps.
+
+This keeps the explanation style aligned with each model family instead of pretending that
+all models expose the same notion of "where the model looked".
+
+## Repository Layout
+
+```text
+jepa-dynamics/
+  configs/
+    analysis/
+    model/
+  notebooks/
+  scripts/
+  src/jd/
+    adapters/
+    data/
+    hooks/
+    metrics/
+    runners/
+    utils/
+    viz/
+```
+
+The current scaffold already includes the adapter base class, a CLI entry point,
+hook containers, metric stubs, dump helpers, and report placeholders.
+
+## CLI
+
+```bash
+jd extract --model ijepa --ckpt path/to.ckpt --data imagenet_sample/
+jd compare --model-a dino --model-b dino --suite repr --run-a outputs/run_a --run-b outputs/run_b
+jd sweep-mask --model ijepa --ratios 0.1 0.2 0.4 0.6
+jd temporal --model vjepa --video sample.mp4 --horizons 1 2 4 8
+jd report --run outputs/run_001
+```
+
+The current implementation executes end to end for:
+
+- DINO legacy representation extraction and attention overlays
+- layer-wise DINO CLS attention and attention-rollout browsing
+- per-head DINO rollout inspection
+- synthetic I-JEPA and synthetic V-JEPA predictor extraction
+- cache-backed V-JEPA2 predictor extraction and temporal sweeps
+- compare runs across compatible extract outputs, including delta overlays and HTML reports
+- predictor compare overlays for unmatched hotspots, including unique residual heatmaps for run A/B
+- image inputs from `.pt` / `.npy` / `.png` / `.jpg`
+- video inputs from `.pt` tensors or decoded `.mp4` / `.mov` / `.avi` / `.webm` / `.mkv`
+
+Compare reports now write:
+
+- `metrics.json` for shared scalar deltas
+- `tables.json` for matched residual rows and unique hotspots
+- `overlays/manifest.json` for compare delta heatmaps, unique masks, and unique residual overlays
+  when runs share the same sample
+- `report.html` with linked source runs, tables, and overlay cards
+
+## Research Questions
+
+JEPA-Dynamics is designed as research infrastructure, not only a visualization project.
+The README should foreground questions such as:
+
+- How do teacher-driven invariance in DINO and predictive abstraction in I-JEPA differ in
+  feature geometry?
+- Does I-JEPA residual reflect semantic ambiguity, raw difficulty, or both?
+- How does V-JEPA temporal consistency trade off against motion sensitivity?
+- Do collapse and anisotropy metrics predict downstream robustness?
+- Does dense predictive loss in V-JEPA 2.1 improve both smoothness and discrimination?
+
+## Current Roadmap
+
+See [NEXT_STEPS.md](/c:/Users/15ffg/Desktop/Lab/JEPA/NEXT_STEPS.md) for the execution plan.

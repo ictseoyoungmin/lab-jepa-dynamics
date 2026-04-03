@@ -1,0 +1,31 @@
+name: ijepa
+family: jepa
+modality: image
+checkpoint: null
+hf_repo_id: facebook/ijepa_vith14_1k
+device: cuda
+precision: fp32
+torch_dtype: float16
+image_size: 224
+patch_size: 16
+in_chans: 3
+embed_dim: 384
+depth: 12
+num_heads: 6
+mlp_ratio: 4.0
+qkv_bias: true
+mask_ratio: 0.25
+target_block_height: null
+target_block_width: null
+predictor_hidden_dim: 768
+predictor_depth: 2
+hf_device_map: null
+hf_max_memory: null
+hf_offload_folder: null
+hf_offload_state_dict: true
+allow_unstable_hf_load: false
+hooks:
+  layers: all
+  attention: false
+  teacher_outputs: false
+  target_blocks: true

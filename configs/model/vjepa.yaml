@@ -1,0 +1,23 @@
+name: vjepa
+family: jepa
+modality: video
+checkpoint: null
+device: cuda
+precision: fp32
+image_size: 224
+patch_size: 16
+in_chans: 3
+embed_dim: 384
+depth: 12
+num_heads: 6
+mlp_ratio: 4.0
+qkv_bias: true
+predictor_hidden_dim: 768
+predictor_depth: 2
+num_frames: 4
+temporal_mask_frames: 1
+hooks:
+  layers: all
+  attention: false
+  teacher_outputs: false
+  temporal_tokens: true

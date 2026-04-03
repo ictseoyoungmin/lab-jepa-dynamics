@@ -1,0 +1,15 @@
+suite: repr
+dump_tensors: true
+metrics:
+  - token_norm
+  - feature_norm_drift
+  - singular_value_spectrum
+  - effective_rank
+  - anisotropy
+  - cosine_trajectory
+  - linear_cka
+viz:
+  - pca_rgb
+  - token_maps
+  - trajectories
+

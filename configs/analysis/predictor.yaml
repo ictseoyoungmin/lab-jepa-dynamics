@@ -1,0 +1,11 @@
+suite: predictor
+dump_tensors: true
+metrics:
+  - predictor_residual
+  - mask_error_curve
+  - context_uncertainty
+  - uncertainty_map
+viz:
+  - residual_overlay
+  - attribution_overlay
+

@@ -1,0 +1,19 @@
+name: dino
+family: dino
+modality: image
+checkpoint: null
+device: cuda
+precision: fp32
+weight_source: teacher
+image_size: 224
+patch_size: 16
+in_chans: 3
+embed_dim: 384
+depth: 12
+num_heads: 6
+mlp_ratio: 4.0
+qkv_bias: true
+hooks:
+  layers: all
+  attention: true
+  teacher_outputs: true
