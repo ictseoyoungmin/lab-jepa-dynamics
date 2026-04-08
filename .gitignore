@@ -8,5 +8,10 @@ __pycache__/
 venv/
 .uv-cache/
 outputs/
+artifacts/model_assets/
 .cache/ 
+samples/images/*
+!samples/images/.gitkeep
+samples/videos/*
+!samples/videos/.gitkeep
 .devmd/model_list

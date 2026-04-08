@@ -26,5 +26,12 @@ def write_text(path: Path, contents: str) -> None:
 
 
 def make_run_dir(root: Path, stem: str) -> Path:
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    return ensure_dir(root / f"{stem}_{timestamp}")
+    ensure_dir(root)
+    while True:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        candidate = root / f"{stem}_{timestamp}"
+        try:
+            candidate.mkdir(parents=True, exist_ok=False)
+            return candidate
+        except FileExistsError:
+            continue

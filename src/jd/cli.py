@@ -21,16 +21,36 @@ def _build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     extract = subparsers.add_parser("extract", help="Dump activations and metadata")
-    extract.add_argument("--model", required=True, choices=["dino", "ijepa", "vjepa", "vjepa2"])
+    extract.add_argument(
+        "--model",
+        required=True,
+        choices=["dino", "ijepa", "vjepa", "vjepa2", "vjepa2official", "vjepa21"],
+    )
     extract.add_argument("--ckpt", type=str)
     extract.add_argument("--data", required=True, type=Path)
     extract.add_argument("--analysis", default="repr", choices=["repr", "predictor", "training"])
     extract.add_argument("--model-config", type=Path)
+    extract.add_argument(
+        "--set",
+        dest="config_overrides",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="Override model config values, e.g. --set temporal_mask_frames=2",
+    )
     extract.add_argument("--output-dir", default=Path("outputs"), type=Path)
 
     compare = subparsers.add_parser("compare", help="Compare outputs across models")
-    compare.add_argument("--model-a", required=True, choices=["dino", "ijepa", "vjepa", "vjepa2"])
-    compare.add_argument("--model-b", required=True, choices=["dino", "ijepa", "vjepa", "vjepa2"])
+    compare.add_argument(
+        "--model-a",
+        required=True,
+        choices=["dino", "ijepa", "vjepa", "vjepa2", "vjepa2official", "vjepa21"],
+    )
+    compare.add_argument(
+        "--model-b",
+        required=True,
+        choices=["dino", "ijepa", "vjepa", "vjepa2", "vjepa2official", "vjepa21"],
+    )
     compare.add_argument("--suite", required=True, choices=["repr", "predictor", "training"])
     compare.add_argument("--run-a", type=Path)
     compare.add_argument("--run-b", type=Path)
@@ -43,6 +63,16 @@ def _build_parser() -> argparse.ArgumentParser:
     sweep.add_argument("--analysis", default="predictor", choices=["predictor"])
     sweep.add_argument("--model-config", type=Path)
     sweep.add_argument("--ratios", nargs="+", required=True, type=float)
+    sweep.add_argument(
+        "--no-reuse",
+        action="store_true",
+        help="Disable adapter/sample reuse across child runs",
+    )
+    sweep.add_argument(
+        "--benchmark-no-reuse",
+        action="store_true",
+        help="After a reused sweep, run an additional no-reuse timing baseline",
+    )
     sweep.add_argument("--output-dir", default=Path("outputs"), type=Path)
 
     temporal = subparsers.add_parser("temporal", help="Execute temporal horizon experiments")
@@ -52,6 +82,16 @@ def _build_parser() -> argparse.ArgumentParser:
     temporal.add_argument("--analysis", default="predictor", choices=["predictor"])
     temporal.add_argument("--model-config", type=Path)
     temporal.add_argument("--horizons", nargs="+", required=True, type=int)
+    temporal.add_argument(
+        "--no-reuse",
+        action="store_true",
+        help="Disable adapter/sample reuse across child runs",
+    )
+    temporal.add_argument(
+        "--benchmark-no-reuse",
+        action="store_true",
+        help="After a reused sweep, run an additional no-reuse timing baseline",
+    )
     temporal.add_argument("--output-dir", default=Path("outputs"), type=Path)
 
     report = subparsers.add_parser("report", help="Render an HTML report from a run")

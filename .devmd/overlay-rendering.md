@@ -18,6 +18,10 @@ That means `jd report --run ...` is enough to regenerate overlays for an existin
 `jd compare` now also writes its own overlay manifest under the compare run directory when both
 source runs share the same sample path.
 
+The renderer path now also emits a publication-style summary figure under `publication/` for both
+extract and compare runs. These figures are intended as the first paper-ready export layer on top
+of the debugging-oriented overlays.
+
 ## Generated Artifacts
 
 Per extract run, overlays are written under:
@@ -44,6 +48,8 @@ When attention tensors are available, image runs can also emit:
 - `attention_rollout_layers_overlay.png`
 - `attention_rollout_heads_heatmap.png`
 - `attention_rollout_heads_overlay.png`
+- `attention_rollout_head_layers_heatmap.png`
+- `attention_rollout_head_layers_overlay.png`
 - `attention_heads_heatmap.png`
 - `attention_heads_overlay.png`
 
@@ -67,6 +73,8 @@ For image runs:
   cumulative rollout after each successive layer
 - `attention_rollout_heads_overlay.png`
   final rollout map for each head after accumulating attention across layers
+- `attention_rollout_head_layers_overlay.png`
+  head-by-layer rollout progression laid out as a matrix with heads on rows and layers on columns
 - `attention_heads_overlay.png`
   labeled per-head CLS attention overlays for last-layer inspection
 
@@ -81,6 +89,7 @@ Summary tables can also be generated without extra image files:
 - DINO attention layer progression
 - DINO attention rollout progression
 - DINO attention rollout head ranking
+- DINO attention rollout head progression
 
 For video runs:
 
@@ -93,15 +102,18 @@ For compare runs:
   residual hotspot overlays
 - predictor video compares can emit temporal uncertainty-delta, temporal residual-delta,
   unique-mask, and unique temporal residual hotspot contact sheets
-- representation compares can emit patch-token, CLS-attention, and attention-rollout delta overlays
+- representation compares can emit patch-token, layer-token, CLS-attention, and attention-rollout
+  delta overlays, including layer-wise contact sheets
 - compare reports render both the overlay cards and summary tables directly
+- compare and extract reports now also embed `publication/*.png` summary figures
 
 ## Verified Runs
 
 - `outputs\dino_repr_20260330_022223`
   DINO attention, attention-rollout, per-head overlays, and head ranking summaries
 - `outputs\dino_repr_20260402_043836_173626`
-  real-sample DINO attention, per-layer attention, rollout progression, and per-head rollout overlays
+  real-sample DINO attention, per-layer attention, rollout progression, per-head rollout overlays,
+  and head-by-layer rollout progression
 - `outputs\ijepa_predictor_20260330_043626_451244`
   extract-generated image overlays plus residual target-token summary
 - `outputs\ijepa_mask_sweep_20260330_040723_878638\runs\ijepa_predictor_mask_0p4_20260330_040747_621144`
@@ -120,9 +132,14 @@ For compare runs:
   compare-generated temporal unique residual overlays and unmatched hotspot summaries
 - `outputs\dino_vs_dino_repr_20260402_004014_238640`
   compare-generated representation delta overlays and compare summaries
+- `outputs\dino_vs_dino_repr_20260403_204434_385432`
+  compare-generated layer-wise representation delta overlays and progression summaries
+- `outputs\samples_regression_20260404_202932_120911\runs\dino_repr_20260404_202940_388511`
+  extract-generated publication summary figure
+- `outputs\vjepa2_vs_vjepa21_repr_20260404_220648_210520`
+  compare-generated publication summary figure
 
 ## Next Improvement Targets
 
 - render child-run thumbnail previews directly into sweep parent reports
-- add head-wise DINO rollout progression beyond the current final per-head rollout breakdown
 - move from static contact sheets to lightweight GIF or scrubber output for video

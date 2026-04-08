@@ -9,7 +9,7 @@ from jd.utils.deps import require_torch
 
 def main() -> None:
     torch = require_torch()
-    output_dir = Path("outputs/synthetic_dino")
+    output_dir = Path("artifacts/model_assets/synthetic_dino")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     config = DinoViTConfig()
@@ -30,4 +30,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

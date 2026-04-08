@@ -7,7 +7,8 @@ Supports DINO, I-JEPA, and V-JEPA through a common instrumentation API.
 
 ## What "Dynamics" Means
 
-JEPA-Dynamics treats dynamics as three complementary analysis layers:
+JEPA-Dynamics was originally framed around three analysis layers, but the current implementation
+focuses on the first two:
 
 1. Representation dynamics
    Tracks how features move across layers, tokens, and frames.
@@ -23,10 +24,8 @@ JEPA-Dynamics treats dynamics as three complementary analysis layers:
    `spatial uncertainty`, `temporal horizon vs fidelity`, `short/mid-term consistency`.
 
 3. Optimization and teacher dynamics
-   Tracks how teacher, student, and target encoders drift and converge during training.
-   Initial metrics:
-   `EMA drift`, `teacher entropy`, `teacher-student agreement`, `target-context gap`,
-   `gradient norm`, `update norm`, `collapse early warning`.
+   Reserved as a future extension.
+   This repository is not currently pursuing training-time instrumentation or log analysis.
 
 This split keeps DINO and JEPA-family models on one dashboard without forcing a false
 equivalence between self-distillation and latent prediction.
@@ -61,6 +60,15 @@ The second phase extends the same framework toward dense predictive dynamics.
 3. Every run leaves behind tensors, metadata, and a report
    Recommended outputs:
    `.pt` or `.npy` tensors, `.json` metadata, `.parquet` metrics, `.html` reports.
+
+## Current Focus
+
+The active scope is frozen-checkpoint analysis, not training instrumentation.
+
+- in scope:
+  `repr` extraction, `predictor` extraction, sweeps, overlays, compare reports, sample-based regression
+- deferred:
+  `training` analysis, EMA/log integration, live training dashboards
 
 ## Attention and Attribution Overlay
 
@@ -108,25 +116,88 @@ jd temporal --model vjepa --video sample.mp4 --horizons 1 2 4 8
 jd report --run outputs/run_001
 ```
 
+Sweep commands also support:
+
+```bash
+jd sweep-mask --model ijepa --data samples/images --ratios 0.1 0.2 --benchmark-no-reuse
+jd temporal --model vjepa --video samples/videos --horizons 1 2 --benchmark-no-reuse
+jd temporal --model vjepa --video samples/videos --horizons 1 2 --no-reuse
+```
+
+Local regression wrapper:
+
+```bash
+python scripts/run_samples_regression.py --suite quick
+python scripts/run_samples_regression.py --suite compare
+```
+
 The current implementation executes end to end for:
 
 - DINO legacy representation extraction and attention overlays
 - layer-wise DINO CLS attention and attention-rollout browsing
-- per-head DINO rollout inspection
+- per-head DINO rollout inspection, including head-by-layer rollout progression
 - synthetic I-JEPA and synthetic V-JEPA predictor extraction
 - cache-backed V-JEPA2 predictor extraction and temporal sweeps
-- compare runs across compatible extract outputs, including delta overlays and HTML reports
+- official-repo `V-JEPA 2.1` `ViT-L/16` representation extraction through `.github/vjepa2`
+- first `V-JEPA 2` vs `V-JEPA 2.1` repr compare on a shared sample video
+- mixed-resolution repr compare for `256 vs 384` video models through a shared resampling rule
+- mixed-resolution predictor compare for image and video runs through shared resampled
+  uncertainty, mask, and residual grids
+- `V-JEPA 2 / 2.1` compare-specific layout, normalized metric, and shared-layer summary sections
+- `V-JEPA 2 / 2.1` temporal band summaries for context deltas and shared-layer deltas
+- sweep runners that reuse a loaded adapter and decoded sample across child runs
+- sweep parent reports that expose adapter/sample reuse status, plus child reports with execution context
+- sweep parent reports that expose wall-clock timing and reuse-benefit summaries
+- optional no-reuse benchmark baselines for sweep timing, with parent reports that show
+  total-vs-child timing deltas and the faster mode for each comparison scope
+- sweep parent reports that show clickable child-run thumbnails
+- compare runs across compatible extract outputs, including layer-wise delta overlays and HTML reports
+- representation compare across image and video runs when token layouts are grid-compatible, plus
+  mixed-resolution video repr compare through a shared resampled token-norm grid
 - predictor compare overlays for unmatched hotspots, including unique residual heatmaps for run A/B
+- predictor compare summaries for mixed-resolution or mixed-frame layouts, including shared-grid
+  overlap stats and temporal band rows
+- publication-style summary figures for extract and compare runs under `publication/*.png`
 - image inputs from `.pt` / `.npy` / `.png` / `.jpg`
 - video inputs from `.pt` tensors or decoded `.mp4` / `.mov` / `.avi` / `.webm` / `.mkv`
+- directory-backed sample inputs such as `samples/images` and `samples/videos`
+- extract-time config overrides through `--set key=value`
+- a reusable `samples/`-based regression script that writes step logs plus
+  `outputs/samples_regression_<timestamp>/summary.json`
 
 Compare reports now write:
 
 - `metrics.json` for shared scalar deltas
-- `tables.json` for matched residual rows and unique hotspots
+- `tables.json` for matched residual rows, unique hotspots, and resampled compare summaries
 - `overlays/manifest.json` for compare delta heatmaps, unique masks, and unique residual overlays
   when runs share the same sample
 - `report.html` with linked source runs, tables, and overlay cards
+
+Persistent checkpoints and synthetic validation assets should live under
+`artifacts/model_assets/`, not under `outputs/`. Treat `outputs/` as disposable run products
+that can be cleared periodically.
+
+Current extract preflight also writes an `analysis_support` map into each run manifest and blocks
+unsupported combinations before sample decoding. At the moment:
+
+- `repr` is the primary supported path across all validated adapters
+- `predictor` is supported for `ijepa`, `vjepa`, `vjepa2`, and `vjepa2official` when the checkpoint
+  exposes compatible target and predictor dimensions
+- `vjepa21 --analysis predictor` is intentionally blocked because the official distillation
+  checkpoint emits `1664`-dim predictor outputs while the available encoder targets are `1024`-dim
+- `training` is intentionally out of scope for the current phase and blocks at preflight
+
+Current `V-JEPA 2 / 2.1` note:
+
+- `V-JEPA 2.1` official `ViT-L/16` local checkpoint validation is working
+- the current `V-JEPA 2` vs `2.1` compare uses the cached Hugging Face `V-JEPA 2` baseline plus
+  the official-repo `V-JEPA 2.1` path
+- the direct official `artifacts/model_assets/official_vjepa2/vitl.pt` file in this workspace is currently
+  corrupted or incomplete
+- the official `V-JEPA 2.1` distillation checkpoint projects predictor outputs into a teacher
+  space that does not match the available encoder token dimension, so real `2 vs 2.1`
+  predictor compare is still pending a supported target path
+- for now, using Hugging Face as the `V-JEPA 2` checkpoint source is an accepted project policy
 
 ## Research Questions
 

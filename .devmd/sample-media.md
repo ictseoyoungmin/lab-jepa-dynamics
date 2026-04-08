@@ -5,13 +5,15 @@
 The repository now has local example media under:
 
 ```text
-.cache/
-  samples/
-    images/
-      daily_013.jpg
-    videos/
-      1000001212.mp4
+samples/
+  images/
+    daily_013.jpg
+  videos/
+    1000001212.mp4
 ```
+
+These files are local mirrors of `.cache/samples/...` and are ignored by git so the workspace can
+use short stable paths in commands without checking media into the repository.
 
 ## Intended Usage
 
@@ -37,7 +39,7 @@ $env:PYTHONPATH='src'
 & '.\.venv\Scripts\python.exe' -m jd.cli extract `
   --model dino `
   --ckpt outputs\official_dino\dino_deitsmall16_pretrain_backbone.pth `
-  --data .cache\samples\images\daily_013.jpg `
+  --data samples\images `
   --analysis repr
 ```
 
@@ -49,7 +51,7 @@ $env:HF_HOME='c:\Users\15ffg\Desktop\Lab\JEPA\.cache\huggingface'
 $env:HF_HUB_OFFLINE='1'
 & '.\.venv\Scripts\python.exe' -m jd.cli temporal `
   --model vjepa2 `
-  --video .cache\samples\videos\1000001212.mp4 `
+  --video samples\videos `
   --horizons 2 4 8
 ```
 
@@ -70,3 +72,5 @@ $env:PYTHONPATH='src'
 - `outputs\dino_repr_20260402_043836_173626`
 - `outputs\vjepa2_temporal_sweep_20260402_043836_173626`
 - `outputs\vjepa2_vs_vjepa2_predictor_20260402_044625_603702`
+- `outputs\dino_vs_dino_repr_20260404_003404_368604`
+- `outputs\vjepa_vs_vjepa_repr_20260404_003601_926162`

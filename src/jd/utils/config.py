@@ -38,3 +38,33 @@ def resolve_checkpoint_source(
         f"no checkpoint source provided for model '{model_name}'. "
         "Pass --ckpt or set checkpoint/hf_repo_id in the model config."
     )
+
+
+def _assign_nested_value(payload: dict[str, Any], key: str, value: Any) -> None:
+    parts = [part for part in key.split(".") if part]
+    if not parts:
+        raise ValueError("override key cannot be empty")
+    cursor = payload
+    for part in parts[:-1]:
+        child = cursor.get(part)
+        if child is None:
+            child = {}
+            cursor[part] = child
+        if not isinstance(child, dict):
+            raise ValueError(f"override path '{key}' collides with an existing non-mapping value")
+        cursor = child
+    cursor[parts[-1]] = value
+
+
+def parse_override_items(items: list[str] | None) -> dict[str, Any]:
+    if not items:
+        return {}
+    yaml = require_module("yaml", "pip install pyyaml")
+    overrides: dict[str, Any] = {}
+    for item in items:
+        if "=" not in item:
+            raise ValueError(f"override '{item}' must use KEY=VALUE format")
+        key, raw_value = item.split("=", 1)
+        parsed_value = yaml.safe_load(raw_value)
+        _assign_nested_value(overrides, key.strip(), parsed_value)
+    return overrides

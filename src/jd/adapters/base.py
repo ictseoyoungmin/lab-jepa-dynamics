@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from copy import copy
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -14,6 +15,12 @@ class AdapterCapabilities:
     supports_teacher_outputs: bool = False
     supports_temporal_tokens: bool = False
     supports_masking: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class AnalysisSupport:
+    supported: bool
+    reason: str | None = None
 
 
 @dataclass(slots=True)
@@ -53,6 +60,35 @@ class ModelAdapter(ABC):
     def __init__(self, model: Any, config: Mapping[str, Any] | None = None) -> None:
         self.model = model
         self.config = dict(config or {})
+
+    def with_config(self, overrides: Mapping[str, Any] | None = None) -> "ModelAdapter":
+        cloned = copy(self)
+        cloned.config = dict(self.config)
+        cloned.config.update(dict(overrides or {}))
+        if hasattr(self, "checkpoint_info"):
+            cloned.checkpoint_info = dict(getattr(self, "checkpoint_info"))
+        return cloned
+
+    @classmethod
+    def default_analysis_support(cls) -> dict[str, AnalysisSupport]:
+        predictor_supported = cls.capabilities.supports_masking
+        predictor_reason = None
+        if not predictor_supported:
+            predictor_reason = f"{cls.display_name} does not expose predictor analysis in the current adapter"
+        return {
+            "repr": AnalysisSupport(supported=True),
+            "predictor": AnalysisSupport(
+                supported=predictor_supported,
+                reason=predictor_reason,
+            ),
+            "training": AnalysisSupport(
+                supported=False,
+                reason="training dynamics extraction is not implemented in the current runner yet",
+            ),
+        }
+
+    def analysis_support(self) -> dict[str, AnalysisSupport]:
+        return self.__class__.default_analysis_support()
 
     @classmethod
     @abstractmethod

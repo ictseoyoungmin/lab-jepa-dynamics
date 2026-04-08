@@ -9,7 +9,7 @@ from jd.utils.deps import require_torch
 
 def main() -> None:
     torch = require_torch()
-    output_dir = Path("outputs/synthetic_vjepa")
+    output_dir = Path("artifacts/model_assets/synthetic_vjepa")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     config = VJEPAConfig()
@@ -34,4 +34,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

@@ -1,0 +1,40 @@
+name: vjepa2official
+family: jepa
+modality: video
+backend: official_repo
+official_repo_path: .github/vjepa2
+official_variant: vjepa2_vit_large
+checkpoint: null
+device: cuda
+precision: fp32
+image_size: 256
+patch_size: 16
+embed_dim: 1024
+depth: 24
+num_heads: 16
+predictor_hidden_dim: 384
+predictor_depth: 12
+num_frames: 16
+tubelet_size: 2
+temporal_mask_frames: 2
+checkpoint_key_candidates:
+  - target_encoder
+  - encoder
+layer_indices:
+  - 5
+  - 11
+  - 17
+  - 23
+normalize_mean:
+  - 0.485
+  - 0.456
+  - 0.406
+normalize_std:
+  - 0.229
+  - 0.224
+  - 0.225
+hooks:
+  layers: selected
+  attention: false
+  teacher_outputs: false
+  temporal_tokens: true

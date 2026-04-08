@@ -222,6 +222,52 @@ def _make_labeled_contact_sheet(items: list[tuple[str, Any]]):
     return np.ascontiguousarray(np.array(sheet))
 
 
+def _make_labeled_matrix_contact_sheet(
+    matrix_items: list[list[Any]],
+    *,
+    row_labels: list[str],
+    column_labels: list[str],
+):
+    np = _as_numpy()
+    image_module = _as_image_module()
+    image_draw = _as_image_draw_module()
+    if not matrix_items or not matrix_items[0]:
+        raise ValueError("cannot build a matrix contact sheet without items")
+    row_count = len(matrix_items)
+    column_count = len(matrix_items[0])
+    if len(row_labels) != row_count or len(column_labels) != column_count:
+        raise ValueError("matrix label counts must match the contact sheet dimensions")
+    tile_height, tile_width = matrix_items[0][0].shape[:2]
+    row_label_width = 72
+    column_label_height = 24
+    sheet = image_module.new(
+        "RGB",
+        (row_label_width + column_count * tile_width, column_label_height + row_count * tile_height),
+        color=(250, 252, 253),
+    )
+    draw = image_draw.Draw(sheet)
+    for column_index, label in enumerate(column_labels):
+        left = row_label_width + column_index * tile_width
+        draw.rectangle(
+            [(left, 0), (left + tile_width, column_label_height)],
+            fill=(24, 32, 48),
+        )
+        draw.text((left + 8, 5), label, fill=(245, 247, 250))
+    for row_index, label in enumerate(row_labels):
+        top = column_label_height + row_index * tile_height
+        draw.rectangle(
+            [(0, top), (row_label_width, top + tile_height)],
+            fill=(24, 32, 48),
+        )
+        draw.text((8, top + 8), label, fill=(245, 247, 250))
+    for row_index, row_items in enumerate(matrix_items):
+        for column_index, tile_array in enumerate(row_items):
+            left = row_label_width + column_index * tile_width
+            top = column_label_height + row_index * tile_height
+            sheet.paste(image_module.fromarray(tile_array), (left, top))
+    return np.ascontiguousarray(np.array(sheet))
+
+
 def _align_temporal_maps(score_maps, frame_count: int):
     torch = require_torch()
     maps = score_maps.detach().cpu().float()
@@ -657,6 +703,25 @@ def _attention_rollout_head_summary_rows(attention_tensor) -> list[dict[str, Any
     return rows
 
 
+def _attention_rollout_head_progression_rows(attention_tensor) -> list[dict[str, Any]]:
+    head_layer_maps = _extract_attention_rollout_head_layer_maps(attention_tensor)
+    rows = []
+    for head_index, maps in enumerate(head_layer_maps):
+        for row in _attention_progression_rows(maps):
+            rows.append(
+                {
+                    "head": int(head_index),
+                    "layer": int(row["layer"]),
+                    "peak_row": row["peak_row"],
+                    "peak_col": row["peak_col"],
+                    "peak_score": row["peak_score"],
+                    "entropy": row["entropy"],
+                    "mean_abs_delta_from_prev": row["mean_abs_delta_from_prev"],
+                }
+            )
+    return rows
+
+
 def _render_image_overlays(
     overlay_dir: Path,
     sample_tensor,
@@ -965,6 +1030,81 @@ def _render_image_overlays(
                 metadata={"source": "attention", "variant": "rollout_per_head"},
             )
         )
+
+        if rollout_head_layer_maps and rollout_head_layer_maps[0]:
+            rollout_head_layer_heatmaps = []
+            rollout_head_layer_overlays = []
+            for maps in rollout_head_layer_maps:
+                row_heatmaps = []
+                row_overlays = []
+                for layer_map in maps:
+                    resized = _resize_score_map(layer_map, height, width)
+                    heatmap_rgb = _score_map_to_rgb(resized)
+                    overlay_rgb = _blend_overlay(base_rgb, heatmap_rgb, _normalize_score_map(resized).numpy() * 0.78)
+                    row_heatmaps.append(heatmap_rgb)
+                    row_overlays.append(overlay_rgb)
+                rollout_head_layer_heatmaps.append(row_heatmaps)
+                rollout_head_layer_overlays.append(row_overlays)
+
+            head_count = len(rollout_head_layer_maps)
+            layer_count = len(rollout_head_layer_maps[0])
+            row_labels = [f"Head {head_index}" for head_index in range(head_count)]
+            column_labels = [f"Layer {layer_index}" for layer_index in range(1, layer_count + 1)]
+            attention_rollout_head_layers_heatmap_path = overlay_dir / "attention_rollout_head_layers_heatmap.png"
+            attention_rollout_head_layers_overlay_path = overlay_dir / "attention_rollout_head_layers_overlay.png"
+            _save_image(
+                _make_labeled_matrix_contact_sheet(
+                    rollout_head_layer_heatmaps,
+                    row_labels=row_labels,
+                    column_labels=column_labels,
+                ),
+                attention_rollout_head_layers_heatmap_path,
+            )
+            _save_image(
+                _make_labeled_matrix_contact_sheet(
+                    rollout_head_layer_overlays,
+                    row_labels=row_labels,
+                    column_labels=column_labels,
+                ),
+                attention_rollout_head_layers_overlay_path,
+            )
+            artifacts.extend(
+                [
+                    OverlayArtifact(
+                        name="attention_rollout_head_layers_heatmap",
+                        mode="attention_rollout_head_layers",
+                        path=str(attention_rollout_head_layers_heatmap_path),
+                        title="Per-Head Rollout Progression Heatmaps",
+                        metadata={
+                            "source": "attention",
+                            "variant": "rollout_per_head_progression",
+                            "head_count": head_count,
+                            "layer_count": layer_count,
+                        },
+                    ),
+                    OverlayArtifact(
+                        name="attention_rollout_head_layers_overlay",
+                        mode="attention_rollout_head_layers",
+                        path=str(attention_rollout_head_layers_overlay_path),
+                        title="Per-Head Rollout Progression Overlays",
+                        metadata={
+                            "source": "attention",
+                            "variant": "rollout_per_head_progression",
+                            "head_count": head_count,
+                            "layer_count": layer_count,
+                        },
+                    ),
+                ]
+            )
+            summaries.append(
+                OverlaySummary(
+                    name="attention_rollout_head_progression",
+                    title="Attention Rollout Head Progression",
+                    columns=["head", "layer", "peak_row", "peak_col", "peak_score", "entropy", "mean_abs_delta_from_prev"],
+                    rows=_attention_rollout_head_progression_rows(attention),
+                    metadata={"source": "attention", "variant": "rollout_per_head_progression"},
+                )
+            )
 
     return artifacts, summaries
 

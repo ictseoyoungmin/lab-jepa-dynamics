@@ -1,67 +1,102 @@
 # Next Steps
 
-## Immediate Build Plan
+## Scope Guardrail
 
-1. Adapter integration
-   Implement checkpoint loading for `DINO`, `I-JEPA`, and `V-JEPA`.
-   Map each official model to the observation-unit API in `src/jd/adapters/`.
+This project is currently a frozen-checkpoint analysis toolkit.
 
-2. Frozen checkpoint extraction
-   Wire forward hooks for layer tokens, attention, residuals, and teacher outputs.
-   Save tensor dumps plus JSON metadata for single-image and single-video samples.
+- in scope:
+  checkpoint loading, feature extraction, predictive extraction, sweeps, overlays, compare reports,
+  and sample-based regression
+- out of scope for now:
+  training-time hooks, EMA/log integration, optimizer-state analysis, training dashboards
 
-3. Core metrics
-   Finish the first common metric set:
-   `norm drift`, `effective rank`, `anisotropy`, `cosine trajectory`, `linear CKA`.
+## Current State
 
-4. Model-specific metrics
-   Add two targeted analyzers per family:
-   `DINO`: teacher agreement and attention specialization.
-   `I-JEPA`: mask residual and context sufficiency.
-   `V-JEPA`: temporal horizon fidelity and motion-conditioned residual.
+Already stable enough to build on:
 
-5. Reports
-   Convert runner outputs into HTML summaries with:
-   unstable samples, uncertain masks, temporal failure cases, and overlay previews.
+- `DINO` repr extraction with attention and rollout overlays
+- `I-JEPA` predictor extraction and mask sweeps
+- `V-JEPA` predictor extraction and temporal sweeps
+- mixed-resolution image/video compare
+- `V-JEPA 2` HF baseline vs `V-JEPA 2.1` official-repo repr compare
+- reusable `samples/` regression suites
 
-## MVP Sequence
+## Priority Order
 
-### MVP-1
+### Priority 1
 
-- Frozen checkpoint only
-- Feature dump
-- PCA or UMAP prep
-- Norm, spectrum, cosine drift
-- Attention visualization
+Multi-sample analysis instead of single-sample-only execution.
 
-### MVP-2
+Why first:
 
-- Random mask sweep
-- Block size sweep
-- Frame stride sweep
-- Temporal horizon sweep
-- Residual and uncertainty maps
+- current reports are rich, but they still explain one selected sample at a time
+- research value increases sharply once the toolkit can surface top unstable or top uncertain samples
+- many README promises such as "top failure cases" really need dataset iteration
 
-### MVP-3
+Target outcome:
 
-- Training log integration
-- Step-wise geometry
-- EMA drift
-- Collapse early warning
-- Run comparison
+- iterate over a directory or manifest of samples
+- write per-sample extract outputs
+- emit aggregate summary tables
+- rank top uncertain masks, top unstable videos, top residual samples
 
-### MVP-4
+### Priority 2
 
-- Streamlit or Gradio dashboard
-- Layer trajectory browser
-- Interactive mask perturbation
-- Temporal scrubber for video overlays
+Representation trajectory and token geometry views.
 
-## Suggested Implementation Order For The Next Coding Pass
+Why next:
 
-1. Plug one real image backbone into `DINOAdapter`.
-2. Make `jd extract` produce a valid run directory on one sample.
-3. Make the first report from dumped tensors only.
-4. Add `I-JEPA` mask sweeps.
-5. Add `V-JEPA` temporal sweeps.
+- the project framing emphasizes representation dynamics, but current geometry output is still mostly
+  scalar metrics and token-norm maps
+- the most obvious missing "core feature" is a real layer trajectory view
 
+Target outcome:
+
+- PCA projection per layer
+- cumulative layer distance / norm-drift trajectory
+- token covariance spectrum view
+- effective-rank / anisotropy progression by layer
+- image/video token geometry figures directly embedded in `report.html`
+
+### Priority 3
+
+Decide the `V-JEPA 2.1` predictor path.
+
+Why not first:
+
+- this is strategically important, but it is blocked by a modeling decision rather than a missing
+  implementation detail
+- the current official checkpoint exposes a real `1664 vs 1024` target mismatch
+
+Decision options:
+
+1. keep predictor compare blocked until a compatible teacher/target path exists
+2. explicitly define and document a distillation-space surrogate
+
+Target outcome:
+
+- one project policy
+- matching adapter/report behavior
+- no ambiguity in docs or compare expectations
+
+### Priority 4
+
+Report and regression polish.
+
+Target outcome:
+
+- preview-selection controls in sweep parents
+- step filtering / cached rerun behavior in `run_samples_regression.py`
+- small regression profiles such as `image-only`, `video-only`, `vjepa2-only`
+- tighter summary sections in compare reports
+
+## Deferred Work
+
+Not part of the current active build plan:
+
+- training log integration
+- EMA drift and optimizer/update metrics
+- live training dashboards
+- web apps as a primary delivery surface
+
+These can return later, but they should not shape the next implementation passes.
